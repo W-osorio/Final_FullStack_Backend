@@ -23,6 +23,6 @@ public class Producto {
     @Column(length = 1000)
     private String descripcion;
 
-    // ruta de la imagen (igual que en tu front)
+    // ruta de la imagen del front)
     private String poster;
 }
