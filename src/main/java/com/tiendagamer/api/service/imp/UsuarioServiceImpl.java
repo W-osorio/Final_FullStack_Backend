@@ -6,6 +6,7 @@ import com.tiendagamer.api.dto.RegistroRequest;
 import com.tiendagamer.api.dto.UserResponse;
 import com.tiendagamer.api.model.Usuario;
 import com.tiendagamer.api.repository.UsuarioRepository;
+import com.tiendagamer.api.security.JwtUtil;
 import com.tiendagamer.api.service.UsuarioService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -18,10 +19,10 @@ import java.util.stream.Collectors;
 public class UsuarioServiceImpl implements UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
+    private final JwtUtil jwtUtil; // ⬅️ inyectamos JwtUtil
 
     @Override
     public void registrar(RegistroRequest request) {
-
         if (usuarioRepository.existsByEmail(request.getEmail())) {
             throw new RuntimeException("El correo ya está registrado");
         }
@@ -29,8 +30,7 @@ public class UsuarioServiceImpl implements UsuarioService {
         Usuario usuario = new Usuario();
         usuario.setNombre(request.getNombre());
         usuario.setEmail(request.getEmail());
-        // SIN ENCRIPTAR, tal como pediste
-        usuario.setPassword(request.getPassword());
+        usuario.setPassword(request.getPassword()); // aún sin encriptar
         usuario.setRol("USER");
 
         usuarioRepository.save(usuario);
@@ -42,19 +42,21 @@ public class UsuarioServiceImpl implements UsuarioService {
         Usuario usuario = usuarioRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new RuntimeException("Credenciales inválidas"));
 
-        // Comparación de contraseña
         if (!usuario.getPassword().equals(request.getPassword())) {
             throw new RuntimeException("Credenciales inválidas");
         }
 
         boolean esAdmin = "ADMIN".equalsIgnoreCase(usuario.getRol());
 
+        String token = jwtUtil.generarToken(usuario);
+
         return new LoginResponse(
                 usuario.getId(),
                 usuario.getNombre(),
                 usuario.getEmail(),
                 usuario.getRol(),
-                esAdmin
+                esAdmin,
+                token
         );
     }
 

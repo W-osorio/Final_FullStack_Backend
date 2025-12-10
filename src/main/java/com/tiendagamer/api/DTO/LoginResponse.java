@@ -14,4 +14,5 @@ public class LoginResponse {
     private String email;
     private String rol;
     private boolean admin;
+    private String token;
 }
